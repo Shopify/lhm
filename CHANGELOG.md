@@ -1,6 +1,11 @@
 # Unreleased
+
+# 4.6.0 (Dec, 2026)
 * Quote table and trigger names that `Lhm.cleanup` and `Lhm.cleanup_current_run` read from the database before they use them in DDL
 * Add `Lhm.disallow_inline!` and `Lhm.allow_inline!` to control inline mode, which defaults to on in development and test
+* Use concrete Trilogy connection exception classes in retry configuration
+* Use a retriable-compatible effectively unbounded max elapsed time value
+* Retry post-chunking trigger existence check during LHM invocations
 
 # 4.5.2 (Nov, 2026)
 * Update test matrix to include Rails 8.1 and Ruby 3.4, 4.0
