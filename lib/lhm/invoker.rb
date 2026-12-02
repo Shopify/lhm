@@ -55,7 +55,7 @@ module Lhm
       entangler.run do
         @options[:verifier] ||= Proc.new { |conn| triggers_still_exist?(conn, entangler) }
         Chunker.new(migration, @connection, @options).run
-        raise "Required triggers do not exist" unless triggers_still_exist?(@connection, entangler)
+        raise "Required triggers do not exist" unless triggers_still_exist?(@connection, entangler, should_retry: true)
         if @options[:atomic_switch]
           AtomicSwitcher.new(migration, @connection).run
         else
@@ -64,12 +64,16 @@ module Lhm
       end
     end
 
-    def triggers_still_exist?(conn, entangler)
-      triggers = conn.select_values(
-        "SHOW TRIGGERS LIKE '%#{migrator.origin.name}'",
-        should_retry: true,
-        log_prefix: "Invoker"
-      ).select { |name| name =~ /^lhmt/ }
+    def triggers_still_exist?(conn, entangler, should_retry: false)
+      triggers = if should_retry
+        conn.select_values(
+          "SHOW TRIGGERS LIKE '%#{migrator.origin.name}'",
+          should_retry: true,
+          log_prefix: "Invoker"
+        )
+      else
+        conn.select_values("SHOW TRIGGERS LIKE '%#{migrator.origin.name}'")
+      end.select { |name| name =~ /^lhmt/ }
       triggers.sort == entangler.expected_triggers.sort
     end
 

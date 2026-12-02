@@ -214,8 +214,16 @@ module Lhm
     def retriable_trilogy_connection_error_classes
       errors = []
       errors << Trilogy::BaseConnectionError if defined?(Trilogy::BaseConnectionError)
+      errors << Trilogy::TimeoutError if defined?(Trilogy::TimeoutError)
       errors << Trilogy::SSLError if defined?(Trilogy::SSLError)
       errors << Trilogy::ConnectionClosed if defined?(Trilogy::ConnectionClosed)
+      # On trilogy < 2.7, SyscallError is a Class and ConnectionRefusedError/ConnectionResetError
+      # are distinct subclasses of Errno::* (not in SyscallError::ERRORS). On >= 2.7, SyscallError
+      # is a Module and those constants are deprecated aliases for SyscallError::ECONNREFUSED/ECONNRESET.
+      if defined?(Trilogy::SyscallError) && Trilogy::SyscallError.is_a?(Class)
+        errors << Trilogy::ConnectionRefusedError if defined?(Trilogy::ConnectionRefusedError)
+        errors << Trilogy::ConnectionResetError if defined?(Trilogy::ConnectionResetError)
+      end
       errors.concat(Trilogy::SyscallError::ERRORS.values) if defined?(Trilogy::SyscallError::ERRORS)
 
       errors.uniq.select { |error_class| error_class.is_a?(Class) && error_class <= Exception }

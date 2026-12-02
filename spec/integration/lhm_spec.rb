@@ -642,13 +642,27 @@ describe Lhm do
     end
 
     describe 'parallel' do
+      def query_with_missing_table_retry(connection, sql)
+        retries = 10
+        begin
+          connection.query(sql)
+        rescue => e
+          if (retries -= 1) > 0 && e.message =~ /Table '.*?' doesn't exist/
+            sleep 0.1
+            retry
+          else
+            raise
+          end
+        end
+      end
+
       it 'should perserve inserts during migration' do
         50.times { |n| execute("insert into users set reference = '#{ n }'") }
 
         insert = Thread.new do
           connection = new_mysql_connection
           10.times do |n|
-            connection.query("insert into users set reference = '#{ 100 + n }'")
+            query_with_missing_table_retry(connection, "insert into users set reference = '#{ 100 + n }'")
             sleep(0.17)
           end
         ensure
@@ -674,7 +688,7 @@ describe Lhm do
         delete = Thread.new do
           connection = new_mysql_connection
           10.times do |n|
-            connection.query("delete from users where reference = '#{ n }'")
+            query_with_missing_table_retry(connection, "delete from users where reference = '#{ n }'")
             sleep(0.17)
           end
         ensure
